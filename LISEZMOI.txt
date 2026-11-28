@@ -1,0 +1,5 @@
+Deep_Brk hors ligne (telephone / tablette)
+1) Double-clic sur ajouter_reseau.bat (copie le reseau de neurones).
+2) Mettre ce dossier sur GitHub Pages (comme SAM_brk) puis ouvrir l'adresse sur le telephone,
+   attendre la fin du chargement, puis "Ajouter a l'ecran d'accueil". Ensuite ca marche sans internet.
+Finales parfaites jusqu'a 4 pieces, un seul fil de calcul : moins fort que sur le PC.

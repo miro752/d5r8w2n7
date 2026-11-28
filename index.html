@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="favicon.ico">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3b2414">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <!-- Prevent caching -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Deep_Brk</title>
+    <link id="main-css" rel="stylesheet">
+    <script>document.getElementById('main-css').href = 'style.css?v=' + Date.now();</script>
+    <!-- Enable SharedArrayBuffer for stop functionality -->
+</head>
+<body>
+    <!-- Loading screen -->
+    <div id="loading" class="loading-container">
+        <div class="loading-content">
+            <svg class="emblem emblem-big" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="g1a" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#e9dcc0"/><stop offset="1" stop-color="#8a7a55"/></radialGradient><radialGradient id="g2a" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8c8c8c"/><stop offset=".45" stop-color="#262626"/><stop offset="1" stop-color="#000"/></radialGradient><linearGradient id="goa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#c98a12"/></linearGradient></defs><circle cx="23" cy="41" r="17" fill="url(#g2a)" stroke="url(#goa)" stroke-width="3.5"/><circle cx="41" cy="23" r="17" fill="url(#g1a)" stroke="url(#goa)" stroke-width="3.5"/><ellipse cx="35" cy="16" rx="6" ry="3.2" fill="#fff" opacity=".45"/><ellipse cx="17" cy="34" rx="5" ry="2.6" fill="#fff" opacity=".3"/></svg>
+            <h1>Deep_Brk</h1>
+            <p class="tagline">Dames · Damas · Checkers</p>
+            <div class="spinner"></div>
+            <p id="loading-status">Chargement...</p>
+        </div>
+    </div>
+
+    <!-- Main game container -->
+    <div id="game-container" class="game-container" style="display: none;">
+        <header id="app-header" class="app-header">
+            <button id="app-logo" class="app-logo" type="button" title="À propos de Deep_Brk"><svg class="emblem" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="g1b" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#e9dcc0"/><stop offset="1" stop-color="#8a7a55"/></radialGradient><radialGradient id="g2b" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8c8c8c"/><stop offset=".45" stop-color="#262626"/><stop offset="1" stop-color="#000"/></radialGradient><linearGradient id="gob" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#c98a12"/></linearGradient></defs><circle cx="23" cy="41" r="17" fill="url(#g2b)" stroke="url(#gob)" stroke-width="3.5"/><circle cx="41" cy="23" r="17" fill="url(#g1b)" stroke="url(#gob)" stroke-width="3.5"/><ellipse cx="35" cy="16" rx="6" ry="3.2" fill="#fff" opacity=".45"/><ellipse cx="17" cy="34" rx="5" ry="2.6" fill="#fff" opacity=".3"/></svg><span class="wordmark">Deep<span class="wm-u">_</span>Brk</span></button>
+            <span class="app-tag">Jeu de dames · analyse · base de parties</span>
+            <button id="btn-help" class="btn btn-small help-btn" type="button" title="Explications de toutes les fonctions">❓ Aide</button>
+        </header>
+        <!-- Main content -->
+        <main class="main-content">
+            <!-- Board section -->
+            <section class="board-section">
+                <!-- Game toolbar -->
+                <div id="game-controls" class="game-toolbar">
+                    <button id="btn-new-game" class="btn btn-small">Nouvelle partie</button>
+                    <button id="btn-flip" class="btn btn-small">Retourner</button>
+                    <button id="btn-edit" class="btn btn-small" title="Composer une position (problème) et jouer à partir d'elle">Problème</button>
+                    <button id="btn-play" class="btn btn-small btn-primary" disabled>Jouer !</button>
+                    <button id="btn-stats" class="btn btn-small">Parties</button>
+                    <button id="btn-ext" class="btn btn-small" title="Raccourci : R">Réflexion</button>
+                    <button id="btn-learn" class="btn btn-small" title="Analyse la partie et retient les erreurs du moteur">Apprendre de cette partie</button>
+                    <button id="btn-book" class="btn btn-small" title="Créer votre propre livre d'ouvertures (arbre de coups)">Livre d'ouvertures</button>
+                    <button id="btn-save-game" class="btn btn-small" title="Enregistrer cette partie dans la base" disabled>💾 Enregistrer</button>
+                    <button id="btn-rec" class="btn btn-small" title="Filmer la partie en vidéo (à lancer et arrêter quand vous voulez)">🎥 Filmer</button>
+                </div>
+                <div id="match-toolbar" class="game-toolbar" style="display: none;">
+                    <span style="flex:1"></span>
+                    <button id="btn-match-resign" class="btn btn-small btn-danger">Abandonner</button>
+                </div>
+                <div id="board-container" class="board-container">
+                    <div id="eval-bar" class="eval-bar" style="visibility: hidden;">
+                        <div class="eval-bar-black"></div>
+                        <div id="eval-bar-white" class="eval-bar-white" style="height: 50%"></div>
+                    </div>
+                    <canvas id="board" width="480" height="480"></canvas>
+                    <div class="eval-bar-spacer"></div>
+                </div>
+                <div id="nav-bar" class="nav-bar">
+                    <button id="btn-start" class="media-btn" title="Début de la partie (Début)" disabled>&#x23EE;</button>
+                    <button id="btn-undo" class="media-btn" title="Coup précédent (←)" disabled>&#x23EA;</button>
+                    <button id="btn-redo" class="media-btn" title="Coup suivant (→)" disabled>&#x23E9;</button>
+                    <button id="btn-end" class="media-btn" title="Fin de la partie (Fin)" disabled>&#x23ED;</button>
+                    <button id="btn-play-replay" class="media-btn" title="Revoir la partie automatiquement (Espace)" disabled>&#x25B6;</button>
+                    <button id="btn-pause-replay" class="media-btn" title="Pause (Espace)" disabled>&#x23F8;</button>
+                    <button id="btn-stop-replay" class="media-btn" title="Arrêter et aller à la fin" disabled>&#x23F9;</button>
+                    <select id="auto-speed" title="Vitesse de lecture"><option value="500">Rapide</option><option value="1200" selected>Normal</option><option value="2500">Lent</option></select>
+                    <button id="btn-auto" style="display:none" disabled></button>
+                </div>
+                <p id="opening-name" class="opening-name"></p>
+                <p id="status" class="status-text">Les blancs jouent</p>
+
+                <!-- Search info display -->
+                <div id="search-info" class="search-info" style="display: none;">
+                    <div class="search-info-row">
+                        <span id="search-summary">-</span>
+                    </div>
+                    <div class="search-info-row">
+                        <span id="search-pv" class="search-pv">-</span>
+                    </div>
+                </div>
+
+                <!-- Mémoire des erreurs -->
+                <div id="learn-panel" class="ext-panel" style="display: none;">
+                    <div class="ext-head">
+                        <b>Mémoire des erreurs</b>
+                        <label>Temps par position
+                            <select id="learn-time"><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option></select>
+                        </label>
+                        <label>Sensibilité
+                            <select id="learn-thr"><option value="30">Fine (0,30)</option><option value="50" selected>Normale (0,50)</option><option value="100">Grosses erreurs (1,00)</option></select>
+                        </label>
+                        <label>Retenir les coups des
+                            <select id="teach-side"><option value="white">Blancs</option><option value="black">Noirs</option><option value="both">Deux camps</option></select>
+                        </label>
+                        <button id="learn-teach" class="btn btn-small" title="Mémorise les coups de cette partie : le moteur les rejouera s'il retrouve les mêmes positions">Retenir ces coups</button>
+                        <button id="learn-stop" class="btn btn-small">Arrêter</button>
+                        <button id="learn-clear" class="btn btn-small">Effacer la mémoire</button>
+                        <button id="learn-close" class="btn btn-small">Fermer</button>
+                    </div>
+                    <div class="ext-head">
+                        <label>Auto-apprentissage : temps par coup
+                            <select id="self-time"><option value="0.3">0,3 s</option><option value="0.5" selected>0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select>
+                        </label>
+                        <button id="learn-self" class="btn btn-small" title="Le moteur joue contre lui-même (ouvertures tirées au sort), analyse chaque partie et mémorise ses erreurs, jusqu'à ce que vous l'arrêtiez">▶ Auto-apprentissage (ordi contre ordi)</button>
+                        <button id="learn-export" class="btn btn-small" title="Enregistre la mémoire dans un fichier à copier sur les autres machines">⬇ Exporter l'apprentissage</button>
+                        <button id="learn-import" class="btn btn-small" title="Charge un fichier d'apprentissage (fusionné avec la mémoire existante)">⬆ Importer l'apprentissage</button>
+                        <input type="file" id="learn-file" accept=".json,application/json" style="display:none">
+                    </div>
+                    <div class="ext-head">
+                        <b>Livre d'ouvertures personnel</b>
+                        <label>Ajouter les
+                            <select id="book-plies"><option value="6">6 premiers coups</option><option value="10">10 premiers coups</option><option value="16" selected>16 premiers coups</option><option value="30">30 premiers coups</option><option value="999">Toute la partie</option></select>
+                        </label>
+                        <label>pour
+                            <select id="book-side"><option value="both">les deux camps</option><option value="w">les Blancs seulement</option><option value="b">les Noirs seulement</option></select>
+                        </label>
+                        <button id="book-add-game" class="btn btn-small" title="Ajoute au livre les coups de la partie affichée (pour les deux camps) : plusieurs lignes forment un arbre">+ Ajouter cette ligne au livre</button>
+                        <button id="book-pdn" class="btn btn-small" title="Importe des parties PDN (Aurora…) : pour chaque partie gagnée, seuls les coups du camp gagnant sont ajoutés (les nulles sont ignorées)">⬆ Importer des parties PDN (gagnantes)</button>
+                        <button id="book-export" class="btn btn-small">⬇ Exporter le livre</button>
+                        <button id="book-import" class="btn btn-small">⬆ Importer le livre</button>
+                        <button id="book-del-w" class="btn btn-small" title="Retire du livre tous les coups des Blancs (garde ceux des Noirs)">Retirer les coups des Blancs</button>
+                        <button id="book-del-b" class="btn btn-small" title="Retire du livre tous les coups des Noirs (garde ceux des Blancs)">Retirer les coups des Noirs</button>
+                        <button id="book-clear" class="btn btn-small">Vider le livre</button>
+                        <input type="file" id="book-file" accept=".json,application/json" style="display:none">
+                        <input type="file" id="book-pdn-file" accept=".pdn,.txt,.pgn" multiple style="display:none">
+                    </div>
+                    <div id="book-here" class="ext-status no-tr"></div>
+                    <div id="learn-status" class="ext-status"></div>
+                    <div id="learn-rows" class="ext-rows"></div>
+                </div>
+
+                <!-- Analyse étendue (tous les coups) -->
+                <div id="ext-panel" class="ext-panel" style="display: none;">
+                    <div class="ext-head">
+                        <b>Analyse étendue</b>
+                        <label>Temps par coup
+                            <select id="ext-time"><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option><option value="15">15 s</option></select>
+                        </label>
+                        <button id="ext-stop" class="btn btn-small">Arrêter</button>
+                        <button id="ext-close" class="btn btn-small">Fermer</button>
+                    </div>
+                    <div id="ext-status" class="ext-status"></div>
+                    <div id="ext-rows" class="ext-rows"></div>
+                </div>
+            </section>
+
+            <!-- Controls section -->
+            <section class="controls-section">
+
+                <!-- Edit mode controls (hidden by default) -->
+                <div id="edit-controls" class="control-group" style="display: none;">
+                    <h3>Problème</h3>
+                    <div class="prob-grid">
+                        <div class="piece-selector prob-palette">
+                            <button class="piece-btn" data-piece="white-man" title="Pion blanc"><span class="piece-icon white-man"></span></button>
+                            <button class="piece-btn" data-piece="white-king" title="Dame blanche"><span class="piece-icon white-king"></span></button>
+                            <button class="piece-btn" data-piece="black-man" title="Pion noir"><span class="piece-icon black-man"></span></button>
+                            <button class="piece-btn" data-piece="black-king" title="Dame noire"><span class="piece-icon black-king"></span></button>
+                            <button class="piece-btn active" data-piece="empty" title="Case vide (efface)"><span class="piece-icon empty"></span></button>
+                        </div>
+                        <div class="prob-actions">
+                            <button id="btn-clear-board" class="btn btn-small">Vider le damier</button>
+                            <button id="btn-fill-board" class="btn btn-small">Remplir le damier</button>
+                            <button id="btn-prob-orient" class="btn btn-small">Blancs : Bas → Haut</button>
+                            <button id="btn-prob-comp" class="btn btn-small">Ordinateur noir</button>
+                        </div>
+                    </div>
+                    <div class="side-to-move">
+                        <label>Trait :</label>
+                        <div class="toggle-group">
+                            <button id="btn-white-to-move" class="toggle-btn active">Blancs</button>
+                            <button id="btn-black-to-move" class="toggle-btn">Noirs</button>
+                        </div>
+                    </div>
+                    <button id="btn-edit-done" class="btn btn-primary">Joueur joue</button>
+                </div>
+
+                <!-- Engine controls -->
+                <div class="control-group">
+                    <h3>Engine</h3>
+                    <div class="input-group">
+                        <span id="engine-time-left" class="time-left">00:00.0</span>
+                        <span id="btn-time-per-move" class="time-per-move" title="Cliquez pour changer">+3s/coup</span>
+                        <span id="think-timer" class="time-per-move no-tr" title="Temps de réflexion en cours">⏱ 0.0 s</span>
+                    </div>
+                    <div class="toggle-group">
+                        <button id="btn-engine-white" class="toggle-btn" title="Raccourci : B">Engine blancs (B)</button>
+                        <button id="btn-engine-black" class="toggle-btn active" title="Raccourci : N">Engine noirs (N)</button>
+                        <button id="btn-two-player" class="toggle-btn" title="Raccourci : J">2 joueurs (J)</button>
+                    </div>
+                    <div id="clock-box" class="clock-box">
+                        <div id="clock-row-black" class="clock-row"><span class="clock-label">Noirs</span><span id="clock-b" class="clock-time">--:--</span></div>
+                        <div id="clock-row-white" class="clock-row"><span class="clock-label">Blancs</span><span id="clock-w" class="clock-time">--:--</span></div>
+                        <div id="clock-mode-label" class="clock-mode-label no-tr"></div>
+                        <div class="clock-buttons">
+                            <button id="btn-clock-set" class="btn btn-small">⏱ Temps de la partie</button>
+                            <button id="btn-clock-pause" class="btn btn-small" disabled>Pause</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div class="control-group">
+                    <h3>Options</h3>
+                    <div class="options-list">
+                        <label class="option-label">Langue : <select id="lang-select"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ar">العربية</option></select></label>
+                        <label class="option-label"><input type="checkbox" id="chk-ponder"> Analyse infinie</label>
+                        <label class="option-label"><input type="checkbox" id="chk-autocapture" checked> Prise obligatoire automatique</label>
+                        <label class="option-label"><input type="checkbox" id="chk-show-analysis"> Afficher l'analyse</label>
+                        <label class="option-label"><input type="checkbox" id="chk-use-book" checked> Utiliser le livre d'ouvertures</label>
+                        <label class="option-label"><input type="checkbox" id="chk-use-mybook" checked> Utiliser mon livre personnel</label>
+                        <label class="option-label"><input type="checkbox" id="chk-sound" checked> Son</label>
+                        <label class="option-label">Volume <input type="range" id="rng-volume" min="0" max="100" step="5" value="70" style="margin-left:8px;width:110px"></label>
+                        <label class="option-label"><input type="checkbox" id="chk-autosave"> Enregistrer automatiquement les parties</label>
+                        <label class="option-label">Blancs : <input type="text" id="inp-white-name" class="name-input" maxlength="40" placeholder="Nom (facultatif)"></label>
+                        <label class="option-label">Noirs : <input type="text" id="inp-black-name" class="name-input" maxlength="40" placeholder="Nom (facultatif)"></label>
+                        <label class="option-label"><input type="checkbox" id="chk-rec-cam"> Vidéo : ajouter la caméra</label>
+                        <label class="option-label"><input type="checkbox" id="chk-rec-mic"> Vidéo : ajouter le micro</label>
+                    </div>
+                    <p class="help-text">Raccourcis clavier : B, N, J (modes) · ← → (coup précédent/suivant) · Début / Fin · Espace (revoir la partie) · R (réflexion)</p>
+                </div>
+
+                <!-- Move history -->
+                <div class="control-group">
+                    <h3>Historique</h3>
+                    <div id="move-history" class="move-history"></div>
+                </div>
+
+                <!-- Tablebases -->
+                <div class="control-group tb-vault">
+                    <h3>Finales</h3>
+                    <p class="tb-intro">Le moteur Deep_Brk contient ses propres tables de finales (jusqu'à 6 pièces, parfaites) : rien à télécharger.</p>
+                    <button id="btn-download-tb" class="tb-tile" type="button" style="display:none">
+                        <span class="tb-badge">DTM</span>
+                        <span class="tb-text"><b>5 à 7 pièces</b><small>Finales parfaites · ≈ 300 Mo</small></span>
+                        <span class="tb-go">⬇</span>
+                    </button>
+                    <button id="btn-download-cwdl" class="tb-tile" type="button" style="display:none">
+                        <span class="tb-badge">WDL</span>
+                        <span class="tb-text"><b>6 à 8 pièces</b><small>Gain · nulle · perte · ≈ 470 Mo</small></span>
+                        <span class="tb-go">⬇</span>
+                    </button>
+                    <button id="btn-clear-tb" class="tb-clear" type="button" style="display:none">🗑 Supprimer les finales téléchargées</button>
+                </div>
+            </section>
+        </main>
+
+    </div>
+
+    <!-- Download dialog -->
+    <div id="download-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content">
+            <h2>Téléchargement des finales</h2>
+            <div class="progress-bar">
+                <div class="progress" style="width: 0%"></div>
+            </div>
+            <p class="status">Préparation...</p>
+            <button class="btn cancel-btn">Annuler</button>
+        </div>
+    </div>
+
+    <!-- New game dialog -->
+    <div id="new-game-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Nouvelle partie</h2>
+            <p class="dialog-label">Ouverture :</p>
+            <select id="new-opening" class="dialog-select">
+                <option value="0">Ouverture normale</option>
+                <option value="2">Au hasard : 2 coups</option>
+                <option value="3">Au hasard : 3 coups</option>
+            </select>
+            <p class="dialog-label">Jouer avec :</p>
+            <div class="dialog-buttons">
+                <button id="btn-play-white" class="btn">Blancs</button>
+                <button id="btn-play-black" class="btn">Noirs</button>
+                <button id="btn-play-both" class="btn">Les deux</button>
+            </div>
+            <hr style="border-color: var(--border); margin: 1rem 0;">
+            <div class="dialog-buttons">
+                <button id="btn-match-play" class="btn btn-primary">Partie sérieuse</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Time per move dialog -->
+    <div id="time-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Temps par coup</h2>
+            <div class="time-dialog-input">
+                <input id="time-input" type="number" min="0.1" step="0.1" value="3">
+                <span>secondes</span>
+            </div>
+            <div class="time-dialog-buttons">
+                <button id="btn-time-ok" class="btn btn-primary">OK</button>
+                <button id="btn-time-cancel" class="btn">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- À propos -->
+    <div id="about-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow about">
+            <svg class="emblem emblem-big" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="g1c" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#e9dcc0"/><stop offset="1" stop-color="#8a7a55"/></radialGradient><radialGradient id="g2c" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8c8c8c"/><stop offset=".45" stop-color="#262626"/><stop offset="1" stop-color="#000"/></radialGradient><linearGradient id="goc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#c98a12"/></linearGradient></defs><circle cx="23" cy="41" r="17" fill="url(#g2c)" stroke="url(#goc)" stroke-width="3.5"/><circle cx="41" cy="23" r="17" fill="url(#g1c)" stroke="url(#goc)" stroke-width="3.5"/><ellipse cx="35" cy="16" rx="6" ry="3.2" fill="#fff" opacity=".45"/><ellipse cx="17" cy="34" rx="5" ry="2.6" fill="#fff" opacity=".3"/></svg>
+            <h2>Deep_Brk</h2>
+            <p class="dialog-label">Votre atelier personnel de jeu de dames.</p>
+            <p class="help-text">Parties et base de données jusqu'à 40 000 parties, recherche par joueur, par coups ou par position, horloges, mémoire des erreurs, analyse étendue, quatre langues, fonctionne hors connexion.</p>
+            <p class="help-text">Le moteur de calcul est Deep_Brk : réseau de neurones et tables de finales jusqu'à 6 pièces. L'interface, les parties, les horloges et l'apprentissage sont propres à Deep_Brk.</p>
+            <p class="help-text">Version <span class="no-tr">26</span></p>
+            <div class="dialog-buttons"><button id="btn-about-close" class="btn btn-primary">OK</button></div>
+        </div>
+    </div>
+
+    <!-- Clock dialog -->
+    <div id="clock-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Temps de la partie</h2>
+            <div class="clock-modes">
+                <label><input type="radio" name="clock-mode" value="normal"> Normal (temps total)</label>
+                <label><input type="radio" name="clock-mode" value="tourn"> Tournoi</label>
+                <label><input type="radio" name="clock-mode" value="fixed"> Temps fixe par coup</label>
+                <label><input type="radio" name="clock-mode" value="inf"> Infini</label>
+            </div>
+            <div class="clock-fields">
+                <label data-for="normal tourn fixed">Minutes <input id="ck-min" type="number" min="0" max="600" step="1"></label>
+                <label data-for="fixed">Secondes <input id="ck-sec" type="number" min="0" max="59" step="1"></label>
+                <label data-for="normal">Ajout par coup (secondes) <input id="ck-inc" type="number" min="0" max="60" step="1"></label>
+                <label data-for="tourn">Coups par période <input id="ck-n" type="number" min="1" max="200" step="1"></label>
+                <label data-for="inf">Secondes ajoutées par coup (moteur) <input id="ck-pm" type="number" min="0.1" max="600" step="0.1"></label>
+            </div>
+            <p class="help-text" data-for="normal">Chaque joueur dispose de ce temps pour toute la partie (plus l'ajout après chaque coup). Le drapeau tombe à zéro : la partie est perdue au temps.</p>
+            <p class="help-text" data-for="tourn">Ce temps est donné pour le nombre de coups choisi ; il est ajouté de nouveau à chaque période.</p>
+            <p class="help-text" data-for="fixed">Le moteur joue chaque coup en ce temps exact. Pas de limite pour vous.</p>
+            <p class="help-text" data-for="inf">Pas d'horloge. Le moteur ajoute quelques secondes à chaque coup (réglage « +s/coup »).</p>
+            <p class="help-text" data-for="normal tourn">Les horloges démarrent au premier coup joué.</p>
+            <div class="dialog-buttons">
+                <button id="btn-clock-ok" class="btn btn-primary">OK</button>
+                <button id="btn-clock-cancel" class="btn">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Draw offer dialog -->
+    <div id="draw-offer-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Proposition de nulle</h2>
+            <p class="dialog-label">Le moteur propose la nulle.</p>
+            <div class="dialog-buttons">
+                <button id="btn-accept-draw" class="btn btn-primary">OK</button>
+                <button id="btn-decline-draw" class="btn">Refuser</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resign confirm dialog -->
+    <div id="resign-confirm-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Abandonner</h2>
+            <p class="dialog-label">Voulez-vous vraiment abandonner la partie ?</p>
+            <div class="dialog-buttons">
+                <button id="btn-resign-yes" class="btn btn-danger">Abandonner</button>
+                <button id="btn-resign-no" class="btn">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match result dialog -->
+    <div id="match-result-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2 id="match-result-title">Fin de la partie</h2>
+            <p id="match-result-message" class="dialog-label"></p>
+            <div class="match-stats">
+                <span class="stat-win">V : <span id="match-stat-w">0</span></span>
+                <span class="stat-draw">N : <span id="match-stat-d">0</span></span>
+                <span class="stat-loss">D : <span id="match-stat-l">0</span></span>
+            </div>
+            <div class="dialog-buttons">
+                <button id="btn-match-result-ok" class="btn btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats & game history dialog -->
+    <div id="history-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-wide">
+            <h2>Base de parties</h2>
+            <div class="base-bar">
+                <select id="base-select"></select>
+                <button id="base-new" class="btn btn-small">Nouvelle base</button>
+                <button id="base-rename" class="btn btn-small">Renommer</button>
+                <button id="base-del" class="btn btn-small btn-danger">Supprimer la base</button>
+            </div>
+            <div class="base-bar">
+                <input id="base-player" type="search" list="base-players" placeholder="Nom du joueur (blancs ou noirs)" autocomplete="off">
+                <datalist id="base-players"></datalist>
+            </div>
+            <div class="base-bar">
+                <input id="base-search" type="search" placeholder="Rechercher : joueur, événement, coups (ex. 9-13 23-19)">
+                <button id="base-pos" class="btn btn-small" title="Trouve les parties qui passent par la position affichée sur le damier">Chercher la position du damier</button>
+                <button id="base-all" class="btn btn-small">Tout afficher</button>
+            </div>
+            <div class="base-bar" id="base-filters">
+                <select id="flt-result" title="Filtrer par résultat"><option value="">Tous résultats</option><option value="white">1-0 (blancs gagnent)</option><option value="black">0-1 (noirs gagnent)</option><option value="draw">½ (nulle)</option></select>
+                <label class="flt-lbl">Du <input id="flt-from" type="date"></label>
+                <label class="flt-lbl">Au <input id="flt-to" type="date"></label>
+                <input id="flt-open" type="search" placeholder="Ouverture : commence par (ex. 9-13 23-19)" autocomplete="off">
+                <select id="flt-sort" title="Trier la liste"><option value="dateDesc">Tri : plus récentes</option><option value="dateAsc">Tri : plus anciennes</option><option value="movesDesc">Tri : plus longues</option><option value="movesAsc">Tri : plus courtes</option><option value="whiteAZ">Tri : blancs A-Z</option><option value="blackAZ">Tri : noirs A-Z</option><option value="result">Tri : résultat</option></select>
+            </div>
+            <div class="match-stats">
+                <span class="stat-win">V : <span id="history-stat-w">0</span></span>
+                <span class="stat-draw">N : <span id="history-stat-d">0</span></span>
+                <span class="stat-loss">D : <span id="history-stat-l">0</span></span>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div id="base-status" class="base-status"></div>
+            <div class="history-buttons">
+                <button id="btn-history-watch" class="btn btn-primary" disabled>▶ Regarder</button>
+                <button id="btn-history-analyze" class="btn btn-primary" disabled>Analyser</button>
+                <button id="btn-history-info" class="btn" disabled>Modifier</button>
+                <button id="btn-history-move" class="btn" disabled>Déplacer / Copier</button>
+                <button id="btn-history-delete" class="btn btn-danger" disabled>Supprimer</button>
+            </div>
+            <div class="history-buttons">
+                <button id="btn-multi" class="btn">☑ Sélection multiple</button>
+                <button id="btn-selall" class="btn">Tout sélectionner</button>
+                <button id="btn-selnone" class="btn">Désélectionner</button>
+                <button id="btn-dbstats" class="btn btn-primary">Statistiques</button>
+            </div>
+            <div class="history-buttons">
+                <button id="base-import" class="btn">Importer (PDN / JSON)</button>
+                <button id="base-export-pdn" class="btn">Exporter PDN</button>
+                <button id="base-export-json" class="btn">Sauvegarde JSON</button>
+                <button id="btn-history-close" class="btn">Fermer</button>
+            </div>
+            <input id="base-file" type="file" accept=".pdn,.txt,.json,text/*,application/*" style="display:none">
+        </div>
+    </div>
+
+
+    <!-- Modifier une partie -->
+    <div id="edit-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Modifier la partie</h2>
+            <label class="dialog-label">Blancs</label>
+            <input id="ed-white" type="text" class="dialog-select" maxlength="60">
+            <label class="dialog-label">Noirs</label>
+            <input id="ed-black" type="text" class="dialog-select" maxlength="60">
+            <label class="dialog-label">Résultat</label>
+            <select id="ed-result" class="dialog-select"><option value="white">1-0 (les blancs gagnent)</option><option value="black">0-1 (les noirs gagnent)</option><option value="draw">½-½ (nulle)</option><option value="">* (inconnu / non terminée)</option></select>
+            <label class="dialog-label">Date</label>
+            <input id="ed-date" type="date" class="dialog-select">
+            <label class="dialog-label">Événement / commentaire</label>
+            <input id="ed-event" type="text" class="dialog-select" maxlength="120">
+            <div class="dialog-buttons" style="margin-top:.8rem">
+                <button id="ed-save" class="btn btn-primary">Enregistrer</button>
+                <button id="ed-cancel" class="btn">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Déplacer / copier -->
+    <div id="move-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-narrow">
+            <h2>Déplacer ou copier</h2>
+            <p id="mv-count" class="dialog-label"></p>
+            <label class="dialog-label">Vers la base :</label>
+            <select id="mv-base" class="dialog-select"></select>
+            <input id="mv-new" type="text" class="dialog-select" maxlength="60" placeholder="Nom de la nouvelle base" style="display:none;margin-top:.4rem">
+            <div class="dialog-buttons" style="margin-top:.8rem">
+                <button id="mv-move" class="btn btn-primary">Déplacer</button>
+                <button id="mv-copy" class="btn">Copier</button>
+                <button id="mv-cancel" class="btn">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div id="stats-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-wide">
+            <h2>Statistiques</h2>
+            <div id="stats-body" class="stats-body"></div>
+            <div class="dialog-buttons" style="margin-top:.6rem">
+                <button id="stats-pos" class="btn">Coups les plus joués depuis la position du damier</button>
+                <button id="stats-close" class="btn">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Aide -->
+    <div id="help-dialog" class="dialog" style="display: none;">
+        <div class="dialog-content dialog-wide help-content no-tr">
+            <h2>Aide — tout Deep_Brk en un coup d'œil</h2>
+            <div class="help-body">
+                <details open><summary>Jouer une partie</summary>
+                    <p>Cliquez sur <b>Nouvelle partie</b>, choisissez l'ouverture, puis jouez avec les <b>Blancs</b>, les <b>Noirs</b>, ou <b>Les deux</b> (vous jouez les deux camps). Cliquez sur un pion puis sur sa case d'arrivée. Pour une prise multiple, cliquez les cases une à une. <b>Retourner</b> tourne le damier. Les flèches ⏪ ⏩ de la barre sous le damier reculent ou avancent dans la partie. <b>Partie sérieuse</b> (dans « Nouvelle partie ») enchaîne des parties contre le moteur avec un décompte V/N/D.</p></details>
+                <details><summary>Ouvertures au hasard (2 ou 3 coups)</summary>
+                    <p>Dans « Nouvelle partie », « Au hasard : 2 coups » tire l'une des <b>43</b> ouvertures officielles à 2 coups, et « Au hasard : 3 coups » l'une des <b>238</b> ouvertures officielles à 3 coups. Les coups sont joués automatiquement, puis la partie commence.</p></details>
+                <details><summary>Le moteur et l'analyse</summary>
+                    <p><b>Jouer !</b> demande au moteur de jouer. Les boutons <b>Engine blancs / Engine noirs / 2 joueurs</b> choisissent qui joue chaque camp. Le temps par coup se règle en cliquant sur « +3s/coup ». <b>Afficher l'analyse</b> montre l'évaluation et la meilleure suite, avec une flèche verte sur le damier. <b>Analyse infinie</b> (option) fait réfléchir le moteur sans limite de temps pendant que vous réfléchissez. <b>Réflexion</b> (touche R) analyse tous les coups possibles et les classe. <b>Apprendre de cette partie</b> repère vos erreurs et celles du moteur et s'en souvient pour la suite.</p></details>
+                <details><summary>Horloges</summary>
+                    <p>Cliquez sur l'horloge pour choisir : <b>sans limite</b>, <b>temps normal</b> (total + ajout par coup), <b>tournoi</b> (temps donné pour un nombre de coups) ou <b>temps fixe par coup</b> pour le moteur. Quand le temps tombe à zéro, la partie est perdue au temps.</p></details>
+                <details><summary>Problème (composer une position)</summary>
+                    <p>Le bouton <b>Problème</b> ouvre la palette : pion blanc, dame blanche, pion noir, dame noire, case vide. Choisissez une pièce, puis cliquez les cases du damier. <b>Vider le damier</b> enlève tout, <b>Remplir le damier</b> remet la position de départ. <b>Blancs : Bas → Haut</b> retourne le damier. <b>Ordinateur noir / blanc / aucun</b> choisit le camp du moteur. Réglez le <b>Trait</b> (qui joue en premier), puis cliquez <b>Joueur joue</b> pour commencer à jouer depuis cette position.</p></details>
+                <details><summary>Enregistrer une partie, noms des joueurs</summary>
+                    <p>Rien n'est enregistré tout seul, sauf si vous cochez <b>Enregistrer automatiquement les parties</b> dans Options. Sinon, cliquez <b>💾 Enregistrer</b> quand vous voulez garder la partie ; le bouton devient « ✓ Enregistrée » et clignote à la fin d'une partie non enregistrée. Dans Options, remplissez <b>Blancs</b> et <b>Noirs</b> pour les noms des joueurs.</p></details>
+                <details><summary>Base de parties (bouton « Parties »)</summary>
+                    <p>Vos parties sont rangées dans des <b>bases</b> (créer, renommer, supprimer). Vous pouvez : chercher par <b>joueur</b>, par texte ou par <b>coups</b> ; chercher la <b>position du damier</b> ; <b>filtrer</b> par résultat, par dates, par ouverture ; <b>trier</b> la liste ; <b>Regarder</b> une partie, l'<b>Analyser</b> ; <b>Modifier</b> les noms, le résultat, la date ; <b>Déplacer / Copier</b> et <b>Supprimer</b> plusieurs parties à la fois (Ctrl+clic, Maj+clic, ou le bouton ☑ Sélection multiple sur téléphone) ; voir les <b>Statistiques</b> ; <b>Importer</b> et <b>Exporter</b> en PDN ; faire une <b>Sauvegarde JSON</b> complète.</p></details>
+                <details><summary>Filmer la partie 🎥</summary>
+                    <p>Le bouton <b>🎥 Filmer</b> démarre un enregistrement vidéo du damier, des noms et des coups ; cliquez de nouveau pour arrêter. La vidéo se télécharge toute seule. Dans Options, cochez <b>Vidéo : ajouter la caméra</b> et/ou <b>le micro</b> pour vous ajouter dans la vidéo (le navigateur demande l'autorisation une fois).</p></details>
+                <details><summary>Couleurs et styles (🎨 Couleurs)</summary>
+                    <p>Le bouton <b>🎨 Couleurs</b> (en bas à droite) ouvre six onglets : <b>Skins</b> (thèmes en un clic), <b>Damier</b> (cases en bois ou marbre, cadre, numéros), <b>Pièces</b> (style et couleurs), <b>Fond</b> (bois, marbre, ardoise, feutre, nuit), <b>Flèches</b> (couleurs et épaisseur), <b>Affichage</b> (taille du damier). <b>🔍 Agrandir</b> masque les panneaux pour un grand damier. « Tout remettre par défaut » revient au look d'origine.</p></details>
+                <details><summary>Sons</summary>
+                    <p>Des sons accompagnent les coups, les prises, les promotions en dame, le début et la fin de partie. Cochez ou décochez <b>Son</b> et réglez le <b>Volume</b> dans Options.</p></details>
+                <details><summary>Temps de réflexion et « #N » (coups pour gagner)</summary>
+                    <p>Dans le bloc <b>Engine</b>, <b>Réflexion N s/coup</b> est le temps accordé au moteur (cliquez pour le changer) et <b>⏱</b> est le minuteur : il compte le temps de réflexion du moteur en cours, puis garde la durée du dernier coup. Quand l'analyse est affichée et que le moteur voit un gain forcé, un grand <b>#N</b> translucide apparaît sur le damier : le camp qui doit jouer gagne en N coups. Un <b>-#N</b> rouge signifie qu'il perd en N coups.</p></details>
+                <details><summary>Auto-apprentissage (ordinateur contre ordinateur)</summary>
+                    <p>Cliquez <b>Apprendre de cette partie</b> pour ouvrir le panneau, puis <b>▶ Auto-apprentissage</b>. Le moteur joue contre lui-même, partie après partie (ouvertures de 2 ou 3 coups tirées au sort), analyse chaque partie puis mémorise les coups qu'il juge mauvais pour ne plus les rejouer. Vous le voyez jouer sur le damier. Choisissez le temps par coup (partie) et le temps par position (analyse). Cliquez <b>■ Arrêter l'auto-apprentissage</b> (ou <b>Arrêter</b> / <b>Fermer</b>) quand vous voulez : tout ce qui est appris reste en mémoire.</p></details>
+                <details><summary>Transférer l'apprentissage vers une autre machine</summary>
+                    <p>Dans le panneau d'apprentissage, <b>⬇ Exporter l'apprentissage</b> crée un fichier <i>apprentissage-sambrk-date.json</i>. Copiez-le sur l'autre machine (clé USB, mail…), ouvrez Deep_Brk, panneau d'apprentissage, puis <b>⬆ Importer l'apprentissage</b> : il est fusionné avec la mémoire de cette machine. La mémoire est propre à chaque navigateur : refaites l'export après chaque grande séance. La mémoire retient des positions et des coups, elle ne remplace pas les finales (DTM) du moteur.</p></details>
+                <details><summary>Livre d'ouvertures personnel (arbre)</summary>
+                    <p>Le bouton <b>Livre d'ouvertures</b> ouvre le panneau. Jouez une ligne sur le damier (mode 2 joueurs, ou retournez-y avec ← →), puis <b>+ Ajouter cette ligne au livre</b> (choisissez combien de premiers coups). Plusieurs lignes forment un arbre : à chaque position, le moteur joue au hasard l'un des coups du livre. Sous le panneau, les coups légaux de la position affichée sont des boutons : <b>✓</b> = déjà dans le livre, cliquez pour l'ajouter ou le retirer. <b>Importer des parties PDN (gagnantes)</b> lit un fichier PDN (Aurora…) : pour une partie gagnée par les Blancs, seuls les coups des Blancs entrent dans le livre (Deep_Brk ne les jouera donc qu'avec les Blancs) ; pour une partie gagnée par les Noirs, seuls ceux des Noirs ; les nulles sont ignorées. Le nombre de premiers coups pris est celui du menu « Ajouter les ». <b>Exporter / Importer le livre</b> transfère le livre en fichier <i>livre-sambrk-date.json</i> ; <b>Vider le livre</b> l'efface. <b>pour</b> choisit les camps ajoutés (les deux, ou seulement Blancs ou Noirs). <b>Retirer les coups des Blancs / des Noirs</b> efface un seul camp du livre. Cochez ou décochez <b>Utiliser mon livre personnel</b> dans Options pour l'activer ou le couper sans le vider. Le livre passe avant le moteur, mais le moteur réfléchit d'abord (la partie n'est pas accélérée).</p></details>
+                <details><summary>Vue 3D (scènes façon WinDamas)</summary>
+                    <p>🎨 Couleurs → onglet <b>Vue 3D</b> : Classique, Nuit, Inferno, Malaga, Luxe, Grand luxe, Guadalquivir, Mataró, ou <b>Damier 2D</b> pour revenir à la vue plane. Le damier est en perspective et les pions ont du volume ; on joue en cliquant comme d'habitude. <b>Couleurs des cases</b> : « Mes couleurs » (par défaut) garde les couleurs choisies dans l'onglet Couleurs ; « Celles de la scène » utilise celles de la scène. <b>Inclinaison</b> : Presque à plat (le plus grand, idéal au doigt), Moyenne ou Forte. Tous ces choix sont mémorisés.</p></details>
+                <details><summary>Raccourcis clavier</summary>
+                    <p><b>B, N, J</b> : modes (moteur blancs, moteur noirs, deux joueurs) · <b>← →</b> : coup précédent / suivant · <b>Début / Fin</b> : début / fin de la partie · <b>Espace</b> : revoir la partie · <b>R</b> : réflexion sur tous les coups.</p></details>
+                <details><summary>Hors ligne, mise à jour, sauvegarde</summary>
+                    <p>Deep_Brk fonctionne sans connexion une fois chargé. Pour mettre à jour, remplacez les fichiers puis rechargez ; si l'ancienne version reste, fermez complètement l'application et rouvrez-la. Vos parties restent dans cet appareil : faites régulièrement une <b>Sauvegarde JSON</b> dans « Parties » pour les garder en sécurité ou les copier sur une autre machine (Importer).</p></details>
+            </div>
+            <div class="dialog-buttons" style="margin-top:.6rem"><button id="btn-help-close" class="btn btn-primary">Fermer</button></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'main.js?v=' + Date.now();
+    document.body.appendChild(s);
+    </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('sw',e)});}</script>
+</body>
+</html>
