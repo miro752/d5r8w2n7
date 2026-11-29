@@ -1,5 +1,5 @@
 // Deep_Brk hors ligne : service worker (met tout en cache a la premiere ouverture, puis fonctionne sans internet)
-const VERSION = 'deepbrk-hl-v5';
+const VERSION = 'deepbrk-hl-v6';
 const CORE = ['./', 'index.html', 'style.css', 'main.js', 'board-ui.js', 'clock.js', 'engine-api.js', 'fastgame.js', 'game-state.js', 'game-storage.js', 'i18n.js',
   'move-input.js', 'search-manager.js', 'sound.js', 'tablebase-loader.js', 'turn-controller.js', 'opening-a822ebc72d1b.cbook', 'openings.txt',
   'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'deepbrk.wasm', 'deepbrk-worker.js', 'data/tables.json', 'data/tables1.bin', 'data/tables2.bin', 'data/tables3.bin', 'data/reseau.bin'];
