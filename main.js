@@ -1630,9 +1630,21 @@ function setupBook() {
         });
     }
     // import de parties PDN (ex. Aurora) : seuls les coups du camp GAGNANT sont ajoutes
+    // bouton ajoute par Deep_Brk : importer des parties NULLES (les coups des deux camps entrent dans le livre)
+    let pdnMode = 'win';
+    if ($('book-pdn') && $('book-pdn-file') && !$('book-pdn-draw')) {
+        const bd = document.createElement('button');
+        bd.id = 'book-pdn-draw'; bd.className = 'btn btn-small';
+        bd.title = 'Importe des parties PDN NULLES (par ex. vos nulles contre Profound) : les coups des DEUX camps sont ajoutes au livre';
+        bd.textContent = '⬆ Importer des parties NULLES (PDN)';
+        $('book-pdn').insertAdjacentElement('afterend', bd);
+        bd.addEventListener('click', () => { pdnMode = 'draw'; $('book-pdn-file').click(); });
+        $('book-pdn').addEventListener('click', () => { pdnMode = 'win'; }, true);
+    }
     if ($('book-pdn') && $('book-pdn-file')) {
         $('book-pdn').addEventListener('click', () => $('book-pdn-file').click());
         $('book-pdn-file').addEventListener('change', async () => {
+            const mode = pdnMode; pdnMode = 'win';
             const files = Array.from($('book-pdn-file').files || []); $('book-pdn-file').value = ''; if (!files.length) return;
             const eng = gameState.engine;
             const maxPly = parseInt($('book-plies').value) || 16;
@@ -1646,7 +1658,8 @@ function setupBook() {
                     const g = games[gi];
                     const res = (g.tags.Result || g.res || '').trim();
                     const win = (res === '1-0' || res === '2-0') ? 'w' : (res === '0-1' || res === '0-2') ? 'b' : (g.res === '1-0' || g.res === '2-0') ? 'w' : (g.res === '0-1' || g.res === '0-2') ? 'b' : null;
-                    if (!win) { skipped++; continue; }
+                    const isDraw = (res === '1/2-1/2' || res === '1-1' || res === '0.5-0.5' || res === '½-½' || g.res === '1/2-1/2' || g.res === '1-1');
+                    if (mode === 'draw') { if (!isDraw) { skipped++; continue; } } else if (!win) { skipped++; continue; }
                     if (gi % 10 === 0) { setLearnStatus(`Import PDN : partie ${gi + 1} / ${games.length}…`); await new Promise(r => setTimeout(r, 0)); }
                     try {
                         let board;
@@ -1661,7 +1674,7 @@ function setupBook() {
                             const parsed = await eng.parseMove(board, g.moves[i]);
                             const mv = parsed && legal.find(m => m.from_xor_to === parsed.from_xor_to && m.captures === parsed.captures);
                             if (!mv) break;
-                            if ((board.whiteToMove ? 'w' : 'b') === win) {
+                            if (mode === 'draw' || (board.whiteToMove ? 'w' : 'b') === win) {
                                 const key = bookKey(board), l = bk[key] || [];
                                 if (!l.includes(mv.notation)) { l.push(mv.notation); add++; }
                                 bk[key] = l;
@@ -1669,11 +1682,12 @@ function setupBook() {
                             board = await eng.makeMove(board, mv);
                             ok++;
                         }
-                        if (ok > 0) { used++; wins[win]++; } else bad++;
+                        if (ok > 0) { used++; if (win) wins[win]++; } else bad++;
                     } catch (e) { bad++; }
                 }
                 bookSave(bk); refreshBook();
-                setLearnStatus(`Import PDN terminé : ${used} partie(s) gagnante(s) utilisée(s) (${wins.w} gagnées par les Blancs, ${wins.b} par les Noirs), ${add} coup(s) ajouté(s), ${skipped} partie(s) nulle(s) ou sans résultat ignorée(s)` + (bad ? `, ${bad} illisible(s)` : '') + `. Le livre contient ${bookCount()} position(s).`);
+                if (mode === 'draw') setLearnStatus(`Import des NULLES terminé : ${used} partie(s) nulle(s) utilisée(s) (coups des deux camps), ${add} coup(s) ajouté(s), ${skipped} partie(s) non nulle(s) ignorée(s)` + (bad ? `, ${bad} illisible(s)` : '') + `. Le livre contient ${bookCount()} position(s).`);
+                else setLearnStatus(`Import PDN terminé : ${used} partie(s) gagnante(s) utilisée(s) (${wins.w} gagnées par les Blancs, ${wins.b} par les Noirs), ${add} coup(s) ajouté(s), ${skipped} partie(s) nulle(s) ou sans résultat ignorée(s)` + (bad ? `, ${bad} illisible(s)` : '') + `. Le livre contient ${bookCount()} position(s).`);
             } catch (e) { console.error(e); setLearnStatus('Impossible de lire ce fichier PDN.'); }
         });
     }
@@ -3359,6 +3373,7 @@ function setupEventHandlers() {
     setupAutoCapture();
     setupShortcuts();
     setupClockAndLang();
+    { const ab0 = document.getElementById('about-dialog'); if (ab0 && !document.getElementById('about-dev')) { const v = ab0.querySelector('.dialog-buttons'), p = document.createElement('p'); p.id = 'about-dev'; p.className = 'help-text'; p.innerHTML = 'Développeur : <b>BIROUK</b>'; if (v) v.parentNode.insertBefore(p, v); } }
     { const lg = document.getElementById('app-logo'), ab = document.getElementById('about-dialog'); if (lg && ab) { lg.addEventListener('click', () => { ab.style.display = 'flex'; }); document.getElementById('btn-about-close').addEventListener('click', () => { ab.style.display = 'none'; }); ab.addEventListener('click', (e) => { if (e.target === ab) ab.style.display = 'none'; }); } }
 
     const statsBtn = document.getElementById('btn-stats');
