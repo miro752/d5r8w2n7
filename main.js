@@ -319,8 +319,9 @@ function wireTurnControllerEvents() {
     // Engine move: animate + sound + commit, then signal done
     turnController.addEventListener('engineMove', async (e) => {
         const { move, resolve } = e.detail;
-        await animateAndMakeMove(move, true);  // always animate engine moves
-        resolve();
+        try { await animateAndMakeMove(move, true); }  // always animate engine moves
+        catch (err) { console.error('animation du coup du moteur :', err); try { await gameState.makeMove(move); } catch (e2) { } }
+        finally { resolve(); }
     });
 }
 
@@ -1836,8 +1837,8 @@ function updatePlayButton() {
         return;
     }
 
-    // Idle: enabled if it's human's turn
-    playBtn.disabled = !turnController.isHumanTurn();
+    // Au repos : actif si c'est a l'humain de jouer ; si c'est au moteur et qu'il ne fait rien (blocage), on laisse cliquer pour le relancer
+    playBtn.disabled = !turnController.isHumanTurn() && !(turnController.humanColor !== 'both' && !searchManager.isSearching);
 }
 
 // --- Time display ---
@@ -3423,3 +3424,25 @@ window.gameState = () => gameState;
 window.searchManager = () => searchManager;
 window.turnController = () => turnController;
 window.engine = getEngine;
+
+
+// --- Surveillance : si c'est au moteur de jouer et que rien ne se passe pendant 2 secondes, on relance le tour ---
+(function startWatchdog() {
+    let idleSince = 0;
+    setInterval(() => {
+        try {
+            if (typeof turnController === 'undefined' || !turnController || !gameState || !gameState.board) return;
+            if (editMode || gameState.gameOver || gameState.legalMoves.length === 0) { idleSince = 0; return; }
+            const engineTurn = !turnController.isHumanTurn() && turnController.autoPlay;
+            const busy = searchManager.isSearching || turnController._engineMovePending;
+            if (engineTurn && !busy) {
+                if (!idleSince) idleSince = Date.now();
+                else if (Date.now() - idleSince > 2000) { idleSince = 0; turnController.unstick(); }
+            } else if (engineTurn && turnController._engineMovePending) {
+                if (!idleSince) idleSince = Date.now();
+                else if (Date.now() - idleSince > 40000) { idleSince = 0; turnController.unstick(); }
+            } else idleSince = 0;
+            updatePlayButton();
+        } catch (e) { }
+    }, 1000);
+})();

@@ -169,6 +169,11 @@ export class TurnController extends EventTarget {
     /**
      * Single decision point: should the engine start searching or pondering?
      */
+    /** Deblocage : si c'est au moteur de jouer et que rien ne se passe, on relance (appele par la surveillance de main.js) */
+    unstick() {
+        if (this._engineMovePending && this._pendingSince && Date.now() - this._pendingSince > 35000) this._engineMovePending = false;
+        return this._evaluateTurn();
+    }
     async _evaluateTurn() {
         if (this.gameState.gameOver) return;
         if (this.searchManager.isSearching || this._engineMovePending) return;
@@ -195,11 +200,15 @@ export class TurnController extends EventTarget {
             if (result && result.error) {
                 console.error('Engine error:', result.error);
             }
+            // Recherche interrompue ou en erreur : si c'est toujours au moteur de jouer, on reessaie (au plus 3 fois de suite)
+            this._retryCount = (this._retryCount || 0) + 1;
+            if (this._retryCount <= 3 && !this.gameState.gameOver) setTimeout(() => this._evaluateTurn(), 400);
             return;
         }
+        this._retryCount = 0;
 
         // Guard against re-entry during the await points below
-        this._engineMovePending = true;
+        this._engineMovePending = true; this._pendingSince = Date.now();
         try {
             // Mémoire des erreurs : remplace un coup déjà reconnu comme mauvais
             if (this.errorMemoryHook && result.bestMove) {
@@ -229,9 +238,11 @@ export class TurnController extends EventTarget {
             if (result.bestMove && result.bestMove.from_xor_to && result.bestMove.from_xor_to !== 0) {
                 console.log('Engine move:', result.bestMove);
                 // Use a Promise so we can await main.js finishing the animation+commit
+                // (garde-fou : si l'animation plante ou ne repond pas en 30 s, on ne reste pas bloque)
                 await new Promise(resolve => {
+                    const guard = setTimeout(resolve, 30000);
                     this.dispatchEvent(new CustomEvent('engineMove', {
-                        detail: { move: result.bestMove, resolve }
+                        detail: { move: result.bestMove, resolve: () => { clearTimeout(guard); resolve(); } }
                     }));
                 });
                 // _onMove will be called, which calls _evaluateTurn for the next move
