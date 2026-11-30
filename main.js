@@ -3373,7 +3373,7 @@ function setupEventHandlers() {
     setupAutoCapture();
     setupShortcuts();
     setupClockAndLang();
-    { const ab0 = document.getElementById('about-dialog'); if (ab0 && !document.getElementById('about-dev')) { const v = ab0.querySelector('.dialog-buttons'), p = document.createElement('p'); p.id = 'about-dev'; p.className = 'help-text'; p.innerHTML = 'Développeur : <b>BIROUK</b>'; if (v) v.parentNode.insertBefore(p, v); } }
+    { const ab0 = document.getElementById('about-dialog'); if (ab0 && !document.getElementById('about-dev')) { const v = ab0.querySelector('.dialog-buttons'), p = document.createElement('p'); p.id = 'about-dev'; p.className = 'help-text'; p.innerHTML = 'Développeur : <b>BIROUK SAMIR</b><br>Algérie 🇩🇿'; if (v) v.parentNode.insertBefore(p, v); } }
     { const lg = document.getElementById('app-logo'), ab = document.getElementById('about-dialog'); if (lg && ab) { lg.addEventListener('click', () => { ab.style.display = 'flex'; }); document.getElementById('btn-about-close').addEventListener('click', () => { ab.style.display = 'none'; }); ab.addEventListener('click', (e) => { if (e.target === ab) ab.style.display = 'none'; }); } }
 
     const statsBtn = document.getElementById('btn-stats');
