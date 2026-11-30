@@ -330,10 +330,11 @@ export class BoardUI {
                 const y = displayRow * sq;
 
                 // Square color
-                const isDark = (row + col) % 2 === 1;
-                const tex = (this.squareStyle !== 'flat' && this.squareStyle !== 'alquerque') ? this._marbleTex() : null;
-                if (this.squareStyle === 'alquerque') {
-                    ctx.fillStyle = this.colors.lightSquare; ctx.fillRect(x, y, sq, sq);
+                // case jouable = (row+col) pair ; option « sur les cases foncées » : elle prend la teinte foncee ; option alquerque : toutes les cases ont la teinte jouable
+                const surN = !!this.look.surNoires, jouable = (row + col) % 2 === 0;
+                const isDark = this.look.alquerque ? surN : (jouable ? surN : !surN);
+                const tex = this.squareStyle !== 'flat' ? this._marbleTex() : null;
+                if (false) {
                 } else if (tex) {
                     const src = isDark ? tex.dark : tex.light, k = src.width / (sq * 8);
                     ctx.drawImage(src, x * k, y * k, sq * k, sq * k, x, y, sq, sq);
@@ -344,7 +345,7 @@ export class BoardUI {
             }
         }
 
-        if (this.squareStyle === 'alquerque') this._drawAlquerqueLines();
+        if (this.look.alquerque) this._drawAlquerqueLines();
 
         // Highlight last move
         if (this.lastMove) {
@@ -1192,9 +1193,7 @@ export class BoardUI {
             nouveau: { name: 'Bleu-vert', colors: { lightSquare: '#e8eef4', darkSquare: '#4a6a8a', whitePiece: '#1fbf2a', blackPiece: '#1b1b1b', kingMark: '#ffd45a' }, pieceStyle: 'brillant', squareStyle: 'flat', numbers: true, look: { bg: 'ardoise', frame: 'ebene' } },
             classique: { name: 'Ancien', colors: { lightSquare: '#F0D9B5', darkSquare: '#B58863', whitePiece: '#FFFFFF', blackPiece: '#333333', kingMark: '#FFD700' }, pieceStyle: 'relief', squareStyle: 'flat', numbers: false, look: { bg: 'none', frame: 'none' } },
             bois:      { name: 'Bois', colors: { lightSquare: '#F0D9B5', darkSquare: '#B58863', whitePiece: '#f3e8d0', blackPiece: '#3b2a1e', kingMark: '#ffd45a' }, pieceStyle: 'relief', squareStyle: 'boisClassique', numbers: true, look: { bg: 'noyer', frame: 'ebene' } },
-            espagnol:  { name: 'Espagnol (cases foncées)', colors: { lightSquare: '#c2954e', darkSquare: '#d4ad72', whitePiece: '#ffffff', blackPiece: '#000000', kingMark: '#ffd45a' }, pieceStyle: 'disc3d', squareStyle: 'flat', numbers: true, look: { bg: 'noyer', frame: 'noyer', numberColor: '#fbe3b8', padNumbers: true } },
-            espagnolinv: { name: 'Espagnol inversé (cases claires)', colors: { lightSquare: '#d4ad72', darkSquare: '#c2954e', whitePiece: '#ffffff', blackPiece: '#000000', kingMark: '#ffd45a' }, pieceStyle: 'disc3d', squareStyle: 'flat', numbers: true, look: { bg: 'noyer', frame: 'noyer', numberColor: '#4a2d12', padNumbers: true } },
-            alquerque: { name: 'Alquerque (lignes)', colors: { lightSquare: '#c2954e', darkSquare: '#c2954e', whitePiece: '#ffffff', blackPiece: '#000000', kingMark: '#ffd45a' }, pieceStyle: 'disc3d', squareStyle: 'alquerque', numbers: true, look: { bg: 'noyer', frame: 'noyer', numberColor: '#fbe3b8', padNumbers: true, lineColor: '#fbdcae' } },
+            ludoteka:  { name: 'Damier Ludoteka', colors: { lightSquare: '#d4ad72', darkSquare: '#c2954e', whitePiece: '#ffffff', blackPiece: '#000000', kingMark: '#ffd45a' }, pieceStyle: 'disc3d', squareStyle: 'flat', numbers: true, look: { bg: 'noyer', frame: 'noyer', numberColor: '#fbe3b8', padNumbers: true, surNoires: true } },
             nitin:     { name: 'Nitin (bois + marbre)', colors: { lightSquare: '#e8c97a', darkSquare: '#8c2e22', whitePiece: '#eeece4', blackPiece: '#2e7d52', kingMark: '#ffd45a' }, pieceStyle: 'nitin', squareStyle: 'boisNitin', numbers: true, look: { bg: 'nuit', frame: 'noyer' } },
             marbre:    { name: 'Marbre', colors: { whitePiece: '#cdd2da', blackPiece: '#d9a62e', kingMark: '#ffe08a' }, pieceStyle: 'metal', squareStyle: 'marbreNoir', numbers: true, look: { bg: 'ardoise', frame: 'marbreNoir' } },
             brillant:  { name: 'Brillant', colors: { lightSquare: '#d3a96b', darkSquare: '#c19347', whitePiece: '#1fbf2a', blackPiece: '#1b1b1b', kingMark: '#ffd45a' }, pieceStyle: 'brillant', squareStyle: 'flat', numbers: true, look: { bg: 'cedre' } },
@@ -1224,7 +1223,7 @@ export class BoardUI {
         const tabs = [['skins', 'Skins'], ['damier', 'Damier'], ['pieces', 'Pièces'], ['fond', 'Fond'], ['fleches', 'Flèches'], ['scene', 'Vue 3D'], ['affich', 'Affichage']];
         const pages = {
             skins: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + Object.entries(SK).map(([k, v]) => `<button data-skin="${k}" style="padding:8px 6px;cursor:pointer">${v.name}</button>`).join('') + '</div><div style="height:8px"></div><button data-reset style="padding:5px 10px;cursor:pointer">Tout remettre par défaut</button>',
-            damier: select('squareStyle', 'Cases', [['flat', 'Couleurs unies'], ['boisClassique', 'Bois clair/foncé'], ['boisSombre', 'Bois et ébène'], ['boisNitin', 'Bois rouge et jaune (Nitin)'], ['marbreNoir', 'Marbre noir et crème'], ['marbreVert', 'Marbre vert'], ['marbreRouge', 'Marbre rouge'], ['alquerque', 'Alquerque (lignes)']]) + color('lightSquare', 'Cases claires') + color('darkSquare', 'Cases foncées') + select('frame', 'Cadre', [['none', 'Par défaut'], ['color', 'Couleur unie'], ...WOODOPT]) + color('frameColor', 'Couleur du cadre') + color('hiLast', 'Dernier coup (case)') + color('hiSel', 'Case choisie') + check('showNumbers', 'Numéros des cases (1-32)') + color('numberColor', 'Couleur des numéros'),
+            damier: select('squareStyle', 'Cases', [['flat', 'Couleurs unies'], ['boisClassique', 'Bois clair/foncé'], ['boisSombre', 'Bois et ébène'], ['boisNitin', 'Bois rouge et jaune (Nitin)'], ['marbreNoir', 'Marbre noir et crème'], ['marbreVert', 'Marbre vert'], ['marbreRouge', 'Marbre rouge']]) + check('surNoires', 'Pions sur les cases foncées (Spanish board on black squares)') + check('alquerque', 'Mode alquerque (lignes)') + color('lightSquare', 'Cases claires') + color('darkSquare', 'Cases foncées') + select('frame', 'Cadre', [['none', 'Par défaut'], ['color', 'Couleur unie'], ...WOODOPT]) + color('frameColor', 'Couleur du cadre') + color('hiLast', 'Dernier coup (case)') + color('hiSel', 'Case choisie') + check('showNumbers', 'Numéros des cases (1-32)') + color('numberColor', 'Couleur des numéros'),
             pieces: select('pieceStyle', 'Style des pions', [['relief', 'Relief'], ['flat', 'Plat'], ['ring', 'Anneau'], ['anneaux', 'Anneaux (photo)'], ['nitin', 'Marbre à anneaux (Nitin)'], ['disc3d', 'Disque 3D'], ['jeton', 'Jeton'], ['bouton', 'Bouton'], ['gemme', 'Gemme'], ['verre', 'Verre'], ['metal', 'Métal'], ['brillant', 'Brillant (liseré doré)']]) + color('whitePiece', 'Pions blancs') + color('blackPiece', 'Pions noirs') + color('kingMark', 'Marque des dames'),
             fond: select('bg', 'Fond de la page', [['none', 'Par défaut'], ...WOODOPT, ['ardoise', 'Ardoise'], ['feutre', 'Feutre vert'], ['nuit', 'Nuit bleue']]),
             fleches: check('showArrow', 'Flèches (dernier coup / meilleur coup)') + color('arrLast', 'Dernier coup joué') + color('arrBest', 'Meilleur coup') + `<label style="${ROW}">Épaisseur<input type="range" data-k="arrW" min="50" max="170" step="5" style="margin-left:12px;width:120px"></label>`,
@@ -1239,12 +1238,14 @@ export class BoardUI {
             panel.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === t; b.style.background = on ? '#c8872e' : '#eee'; b.style.color = on ? '#fff' : '#222'; });
             try { localStorage.setItem('damas.tab', t); } catch (e) {}
         };
+        const LOOKBOOL = ['alquerque', 'surNoires', 'padNumbers'];
         const LOOKCOL = ['frame', 'frameColor', 'numberColor', 'hiLast', 'hiSel', 'arrBest', 'arrLast', 'arrW', 'bg'];
         const sync = () => panel.querySelectorAll('[data-k]').forEach(el => {
             const k = el.dataset.k;
             if (k === 'showNumbers') el.checked = this.showNumbers; else if (k === 'showArrow') el.checked = this.showArrow; else if (k === 'focusMode') el.checked = this.focusMode;
             else if (k === 'boardSize') el.value = this.boardSize;
             else if (k === 'pieceStyle') el.value = this.pieceStyle; else if (k === 'squareStyle') el.value = this.squareStyle;
+            else if (LOOKBOOL.includes(k)) el.checked = !!this.look[k];
             else if (LOOKCOL.includes(k)) { let v = this.look[k]; if (v === '' || v == null) v = k === 'numberColor' ? '#ffffff' : k === 'hiLast' ? '#9bc700' : k === 'hiSel' ? '#ffff00' : ''; el.value = v; }
             else el.value = this.colors[k];
         });
@@ -1256,6 +1257,7 @@ export class BoardUI {
         panel.addEventListener('input', (e) => {
             const k = e.target.dataset && e.target.dataset.k; if (!k) return;
             if (k === 'showNumbers') this.showNumbers = e.target.checked; else if (k === 'showArrow') this.showArrow = e.target.checked; else if (k === 'focusMode') this.focusMode = e.target.checked; else if (k === 'boardSize') this.boardSize = parseInt(e.target.value, 10); else if (k === 'pieceStyle') this.pieceStyle = e.target.value; else if (k === 'squareStyle') this.squareStyle = e.target.value;
+            else if (LOOKBOOL.includes(k)) this.look[k] = e.target.checked;
             else if (LOOKCOL.includes(k)) this.look[k] = k === 'arrW' ? parseInt(e.target.value, 10) : e.target.value;
             else {
                 this.colors[k] = e.target.value;
@@ -1309,7 +1311,8 @@ export class BoardUI {
         };
         const pts = []; for (let n = 1; n <= 32; n++) pts.push(ctr(n));
         ctx.save();
-        ctx.strokeStyle = this.look.lineColor || '#fbdcae'; ctx.lineWidth = Math.max(2, sq * 0.055); ctx.lineCap = 'round';
+        const pc = this.look.surNoires ? this.colors.darkSquare : this.colors.lightSquare, pl = (/^#[0-9a-fA-F]{6}$/.test(pc)) ? (parseInt(pc.slice(1, 3), 16) * 0.3 + parseInt(pc.slice(3, 5), 16) * 0.59 + parseInt(pc.slice(5, 7), 16) * 0.11) : 128;
+        ctx.strokeStyle = this.look.lineColor || (pl < 150 ? this._shade(pc, 0.75) : this._shade(pc, -0.6)); ctx.lineWidth = Math.max(2, sq * 0.055); ctx.lineCap = 'round';
         ctx.beginPath();
         for (let i = 0; i < 32; i++) for (let j = i + 1; j < 32; j++) {
             if (Math.abs(pts[i].row - pts[j].row) === 1 && Math.abs(pts[i].col - pts[j].col) === 1) { ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); }
@@ -1328,7 +1331,7 @@ export class BoardUI {
             const displayCol = this.flipped ? 7 - col : col;
             const x = displayCol * this.squareSize + this.squareSize * 0.06;
             const y = displayRow * this.squareSize + this.squareSize * 0.04;
-            const bg = this.colors.lightSquare; // les pièces se posent sur ces cases
+            const bg = this.look.surNoires ? this.colors.darkSquare : this.colors.lightSquare; // les pièces se posent sur ces cases
             const lum = parseInt(bg.slice(1, 3), 16) * 0.3 + parseInt(bg.slice(3, 5), 16) * 0.59 + parseInt(bg.slice(5, 7), 16) * 0.11;
             ctx.fillStyle = this.look.numberColor || (lum < 140 ? this._shade(bg, 0.8) : this._shade(bg, -0.6));
             ctx.fillText(this.look.padNumbers ? String(sq).padStart(2, '0') : sq.toString(), x, y);
