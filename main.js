@@ -1551,6 +1551,33 @@ function setupSelfLearning() {
 const BOOK_KEY = 'sambrk.book';
 function bookLoad() { try { return JSON.parse(localStorage.getItem(BOOK_KEY)) || {}; } catch (e) { return {}; } }
 function bookSave(b) { try { localStorage.setItem(BOOK_KEY, JSON.stringify(b)); } catch (e) { console.warn(e); } }
+// --- Notes de coups (comme le livre de Profound) : symbole !! ! !? ?! ? ?? et poids 1 a 10 par position ---
+const RATE_KEY = 'sambrk.ratings';
+const RATE_GOOD = { '!!': 3, '!': 2, '!?': 1 };            // coups a jouer : poids x facteur
+const RATE_BAD = ['?!', '?', '??'];                         // coups a eviter
+function rateLoad() { try { return JSON.parse(localStorage.getItem(RATE_KEY)) || {}; } catch (e) { return {}; } }
+function rateSave(r) { try { localStorage.setItem(RATE_KEY, JSON.stringify(r)); } catch (e) {} }
+function rateCount() { return Object.keys(rateLoad()).length; }
+// coups a jouer dans cette position, avec leur poids (livre + coups notes !! ! !?)
+function goodCandidates(board) {
+    if (!gameState.board || bookKey(gameState.board) !== bookKey(board)) return [];
+    const key = bookKey(board), bk = bookLoad()[key] || [], rt = rateLoad()[key] || {}, out = [];
+    for (const m of (gameState.legalMoves || [])) {
+        let w = 0;
+        if (bk.includes(m.notation)) w = Math.max(w, 5 * 2);
+        const r = rt[m.notation]; if (r && RATE_GOOD[r.s]) w = Math.max(w, (r.w || 5) * RATE_GOOD[r.s]);
+        if (w > 0) out.push({ move: m, w });
+    }
+    return out;
+}
+function pickWeighted(c) { let t = c.reduce((a, x) => a + x.w, 0), r = Math.random() * t; for (const x of c) { r -= x.w; if (r <= 0) return x.move; } return c[c.length - 1].move; }
+function badAvoidList(board) {   // "fxt.cap,fxt.cap" pour le moteur
+    if (!gameState.board || bookKey(gameState.board) !== bookKey(board)) return '';
+    const rt = rateLoad()[bookKey(board)]; if (!rt) return '';
+    const l = [];
+    for (const m of (gameState.legalMoves || [])) { const r = rt[m.notation]; if (r && RATE_BAD.includes(r.s)) l.push((m.from_xor_to >>> 0) + '.' + (m.captures >>> 0)); }
+    return l.join(',');
+}
 function bookKey(b) { return `${b.white},${b.black},${b.kings},${b.whiteToMove ? 'w' : 'b'}`; }
 function bookCount() { return Object.keys(bookLoad()).length; }
 function bookMovesHere() { return bookLoad()[bookKey(gameState.board)] || []; }
@@ -1575,6 +1602,15 @@ function refreshBook() {
             bookSave(bk); refreshBook();
         });
         el.appendChild(b);
+        // note du coup : symbole + poids (1 a 10), comme dans le livre de Profound
+        const rt0 = (rateLoad()[bookKey(gameState.board)] || {})[m.notation] || {};
+        const sel = document.createElement('select'); sel.className = 'no-tr'; sel.style.margin = '0 2px 3px 0'; sel.title = '!! excellent, ! bon, !? interessant : le moteur le joue. ?! douteux, ? mauvais, ?? tres mauvais : le moteur l\'evite.';
+        ['', '!!', '!', '!?', '?!', '?', '??'].forEach(sy => { const o = document.createElement('option'); o.value = sy; o.textContent = sy || '—'; if ((rt0.s || '') === sy) o.selected = true; sel.appendChild(o); });
+        const wt = document.createElement('select'); wt.className = 'no-tr'; wt.style.margin = '0 8px 3px 0'; wt.title = 'Poids de 1 a 10 : plus il est haut, plus le coup est joue souvent';
+        for (let i = 1; i <= 10; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i; if ((rt0.w || 5) === i) o.selected = true; wt.appendChild(o); }
+        const saveRate = () => { const r = rateLoad(), key = bookKey(gameState.board); r[key] = r[key] || {}; if (sel.value) r[key][m.notation] = { s: sel.value, w: parseInt(wt.value) || 5 }; else delete r[key][m.notation]; if (!Object.keys(r[key]).length) delete r[key]; rateSave(r); };
+        sel.addEventListener('change', saveRate); wt.addEventListener('change', saveRate);
+        el.appendChild(sel); el.appendChild(wt);
     });
 }
 function setupBook() {
@@ -1698,18 +1734,23 @@ function setupBook() {
     if (chk) chk.addEventListener('change', () => { try { localStorage.setItem('sambrk.usemybook', chk.checked ? '1' : '0'); } catch (e) {} });
     turnController.preSearchHook = (board) => {
         if (chk && !chk.checked) return null;
-        const l = bookLoad()[bookKey(board)];
-        if (!l || !l.length || bookKey(gameState.board) !== bookKey(board)) return null;
-        const cands = (gameState.legalMoves || []).filter(m => l.includes(m.notation));
+        const cands = goodCandidates(board);
         if (!cands.length) return null;
-        return { bestMove: cands[Math.floor(Math.random() * cands.length)], book: true, score: 0, depth: 0 };
+        return { bestMove: pickWeighted(cands), book: true, score: 0, depth: 0 };
     };
     turnController.errorMemoryHook = (board, best) => {
-        const l = (chk && !chk.checked) ? null : bookLoad()[bookKey(board)];
-        if (l && l.length) {
-            const legal = (gameState.board && bookKey(gameState.board) === bookKey(board)) ? (gameState.legalMoves || []) : [];
-            const cands = legal.filter(m => l.includes(m.notation));
-            if (cands.length) return cands[Math.floor(Math.random() * cands.length)];
+        if (!(chk && !chk.checked)) {
+            const cands = goodCandidates(board); if (cands.length) return pickWeighted(cands);
+            // coup note ?! ? ?? : on le remplace par un autre coup legal non note mauvais (sur telephone, choix au hasard)
+            try {
+                const rt = rateLoad()[bookKey(board)];
+                if (rt && gameState.board && bookKey(gameState.board) === bookKey(board)) {
+                    const legal = gameState.legalMoves || [];
+                    const isBad = m => { const r = rt[m.notation]; return r && RATE_BAD.includes(r.s); };
+                    const cur = legal.find(m => m.from_xor_to === best.from_xor_to && m.captures === best.captures);
+                    if (cur && isBad(cur)) { const ok = legal.filter(m => !isBad(m)); if (ok.length) return ok[Math.floor(Math.random() * ok.length)]; }
+                }
+            } catch (e) {}
         }
         return prev ? prev(board, best) : null;
     };
