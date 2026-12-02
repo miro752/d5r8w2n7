@@ -1,5 +1,5 @@
 // Deep_Brk hors ligne : service worker (met tout en cache a la premiere ouverture, puis fonctionne sans internet)
-const VERSION = 'deepbrk-hl-v10';
+const VERSION = 'deepbrk-hl-v11';
 // fichiers indispensables : si l'un manque, l'installation echoue et l'ancienne version reste en service
 const MUST = ['./', 'index.html', 'style.css', 'main.js', 'board-ui.js', 'engine-api.js', 'game-state.js'];
 const CORE = ['clock.js', 'fastgame.js', 'game-storage.js', 'i18n.js', 'move-input.js', 'search-manager.js', 'sound.js', 'tablebase-loader.js', 'turn-controller.js',
@@ -17,7 +17,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
-    if (await c.match('index.html', { ignoreSearch: true })) { for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k); }
+    if (await c.match('index.html', { ignoreSearch: true })) { for (const k of await caches.keys()) if (k.startsWith('deepbrk-hl-') && k !== VERSION) await caches.delete(k); }   // seulement NOS anciens caches : les autres sites du meme domaine gardent les leurs
     await self.clients.claim();
     for (const u of BIG) { try { if (!(await c.match(u))) await c.add(u); } catch (err) { /* sera pris au premier usage */ } }
   })());
