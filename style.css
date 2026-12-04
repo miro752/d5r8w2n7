@@ -1278,3 +1278,40 @@ body.land-small #zoom-btn { right: auto !important; left: 6px !important; }
 
 /* Deep_Brk : les finales sont intégrées au moteur, pas de téléchargement */
 #btn-download-tb, #btn-download-cwdl, #btn-clear-tb { display: none !important; }
+
+/* --- auteur (nom + drapeau) --- */
+.app-author { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 3px 10px 3px 4px; border-right: 2px solid #d18a1f; margin-right: 2px; }
+.dz-flag { width: 42px; height: 28px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 5px rgba(0,0,0,.5); flex: none; }
+.author-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.author-txt b { color: #ffe9a8; font-family: Georgia, serif; font-size: 1.05rem; letter-spacing: .03em; }
+.author-txt small { color: #d9bf8d; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+@media (max-width: 600px) { .dz-flag { width: 32px; height: 21px; } .author-txt b { font-size: .9rem; } .author-txt small { display: none; } .app-author { padding-right: 6px; } }
+
+/* --- panneaux d'analyse : fond clair, texte noir lisible --- */
+.search-info, .ext-panel { background: #fffdf5 !important; color: #000 !important; border-color: #b07a43 !important; }
+.search-info { font-size: 1.1rem; line-height: 1.5; padding: .7rem .9rem; }
+.search-info * { color: #000; }
+.search-info .search-label, .search-info .search-pv { color: #000; }
+.search-info .search-pv { font-size: 1.05rem; font-weight: 600; height: auto; max-height: 5.5em; }
+.search-info .search-root-moves, .search-info .search-book-moves { color: #000; font-size: 1rem; }
+#search-summary { font-weight: 700; font-size: 1.15rem; }
+.ext-panel { font-size: 1.05rem; }
+.ext-panel .ext-head b { font-size: 1.15rem; color: #000; }
+.ext-status { font-size: 1rem !important; color: #222 !important; }
+.ext-head select { background: #fff !important; color: #000 !important; font-size: 1rem; }
+.ext-rows { font-size: 1.05rem !important; background: #fff !important; }
+.ext-row { border-bottom: 1px solid #d8c9a6 !important; padding: .35rem .5rem !important; grid-template-columns: 4.6em 2.8em 1fr !important; }
+.ext-row:hover { background: #fdf0cf !important; }
+.ext-row.sel { background: #f6d98b !important; }
+.ext-row .ln { color: #000 !important; }
+.ext-row .dp { color: #333 !important; }
+.ext-row .sc { font-size: 1.1rem; }
+.ext-row .sc.pos { color: #0a6a1c !important; } .ext-row .sc.neg { color: #b00000 !important; }
+.ext-panel * { color: inherit; }
+.ext-panel .btn { color: #fff !important; }
+
+/* --- menu clic droit du damier --- */
+.board-menu { position: fixed; z-index: 100000; min-width: 290px; background: #fffdf5; color: #000; border: 2px solid #8a5a2a; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 4px 0; font-size: 1rem; user-select: none; }
+.bm-item { padding: 7px 16px; cursor: pointer; white-space: nowrap; }
+.bm-item:hover { background: #f6d98b; }
+.bm-sep { height: 1px; background: #d8c9a6; margin: 4px 0; }

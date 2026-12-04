@@ -244,10 +244,10 @@ export class SearchManager extends EventTarget {
         if (result.score !== undefined) {
             if (Math.abs(result.score) > 29000) {
                 const mateIn = Math.ceil((30000 - Math.abs(result.score)) / 2);
-                scoreStr = result.score > 0 ? `M${mateIn}` : `-M${mateIn}`;
+                scoreStr = result.score > 0 ? `G${mateIn}` : `P${mateIn}`;
             } else if (Math.abs(result.score) <= 10000) {
                 const val = (result.score / 100).toFixed(2);
-                scoreStr = (result.score >= 0 ? '+' : '') + val + '(tablas)';
+                scoreStr = (result.score >= 0 ? '+' : '') + val + ' (nul)';
             } else {
                 const raw = result.score > 0 ? result.score - 10000 : result.score + 10000;
                 const val = (raw / 100).toFixed(2);

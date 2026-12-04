@@ -805,7 +805,7 @@ let extSel = -1;
 function fmtScore(s) {
     if (Math.abs(s) > 29000) {
         const m = Math.ceil((30000 - Math.abs(s)) / 2);
-        return s > 0 ? `M${m}` : `-M${m}`;
+        return s > 0 ? `G${m}` : `P${m}`;
     }
     if (Math.abs(s) <= 10000) return (s >= 0 ? '+' : '') + (s / 100).toFixed(2);
     const raw = s > 0 ? s - 10000 : s + 10000;
@@ -1951,13 +1951,13 @@ function updateSearchInfo(info) {
         const nps = info.nps || 0;
         let npsStr;
         if (nps >= 1000000) {
-            npsStr = (nps / 1000000).toFixed(1) + 'M';
+            npsStr = (nps / 1000000).toFixed(1) + ' M';
         } else if (nps >= 1000) {
             npsStr = (nps / 1000).toFixed(0) + 'k';
         } else {
             npsStr = nps > 0 ? nps.toString() : '-';
         }
-        summaryEl.innerHTML = `${depth}. ${score} <span class="search-label">nodes:</span> ${nodesStr} <span class="search-label">nps:</span> ${npsStr}`;
+        summaryEl.innerHTML = `${depth}. ${score} <span class="search-label">nœuds :</span> ${nodesStr} <span class="search-label">n/s :</span> ${npsStr}`;
     }
     if (pvEl) pvEl.textContent = info.pvStr || '-';
     if (boardUI && showAnalysis && !editMode && info.pvStr) {
@@ -1978,7 +1978,7 @@ function updateSearchInfo(info) {
             let s;
             if (Math.abs(m.score) > 29000) {
                 const mateIn = Math.ceil((30000 - Math.abs(m.score)) / 2);
-                s = m.score > 0 ? `M${mateIn}` : `-M${mateIn}`;
+                s = m.score > 0 ? `G${mateIn}` : `P${mateIn}`;
             } else if (Math.abs(m.score) <= 10000) {
                 const val = (m.score / 100).toFixed(2);
                 s = (m.score >= 0 ? '+' : '') + val + '=';
@@ -3406,6 +3406,7 @@ function setupEventHandlers() {
     if (matchPlayBtn) matchPlayBtn.addEventListener('click', startMatchPlay);
 
     setupExtAnalysis();
+    try { setupBoardMenu(); } catch (e) { console.error(e); }
     setupAutoSave();
     setupSaveAndNames();
     setupRec();
@@ -3502,3 +3503,83 @@ window.engine = getEngine;
         } catch (e) { }
     }, 1000);
 })();
+
+
+// --- Auteur (nom + drapeau) ---
+(function () {
+    const el = document.getElementById('author-name'); if (!el) return;
+    try { const v = localStorage.getItem('deepbrk.auteur'); if (v) el.textContent = v; } catch (e) {}
+    document.getElementById('app-author').addEventListener('click', () => {
+        const v = prompt('Votre nom (affiché devant Deep_Brk) :', el.textContent);
+        if (v && v.trim()) { el.textContent = v.trim(); try { localStorage.setItem('deepbrk.auteur', v.trim()); } catch (e) {} }
+    });
+})();
+
+// --- Menu clic droit sur le damier ---
+function setupBoardMenu() {
+    const cv = document.getElementById('board'); if (!cv) return;
+    let menu = document.getElementById('board-menu');
+    if (!menu) { menu = document.createElement('div'); menu.id = 'board-menu'; menu.className = 'board-menu'; menu.style.display = 'none'; document.body.appendChild(menu); }
+    const say = (t) => { const s = document.getElementById('status'); if (!s) return; const old = s.textContent; s.textContent = t; setTimeout(() => { if (s.textContent === t) s.textContent = old; }, 1800); };
+    const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); say(ok); } catch (e) { prompt('Copiez ce texte (Ctrl+C) :', txt); } };
+    const click = (id) => { const b = document.getElementById(id); if (b && !b.disabled) b.click(); };
+    const curFen = () => { const b = gameState.board; return fenOf({ white: b.white, black: b.black, kings: b.kings, whiteToMove: b.whiteToMove }); };
+    const curPdn = () => {
+        const first = gameState.history[0] && gameState.history[0].board;
+        const names = (typeof getPlayerNames === 'function') ? getPlayerNames() : {};
+        return toPDN({ moves: gameState.history.map(h => h.notation), result: gameState.gameOver ? gameState.winner : 'unfinished', date: new Date().toISOString(), event: 'Deep_Brk', white: names.white || 'Blancs', black: names.black || 'Noirs',
+            start: autoSaveCustom && first ? { white: first.white, black: first.black, kings: first.kings, whiteToMove: first.whiteToMove } : undefined });
+    };
+    const paste = async () => {
+        let t = '';
+        try { t = await navigator.clipboard.readText(); } catch (e) { t = prompt('Collez ici une position (FEN) ou une partie (PDN) :') || ''; }
+        t = (t || '').trim(); if (!t) return;
+        const f = parseFen(t.split('\n')[0]) || (/\[FEN\s+"([^"]+)"\]/.exec(t) && !/\d+\s*[-x]\s*\d+\s*\d+\s*[-x]/.test(t.replace(/\[[^\]]*\]/g, '')) ? parseFen(/\[FEN\s+"([^"]+)"\]/.exec(t)[1]) : null);
+        if (f) { stopExtAnalysis(); await gameState.setPosition(f.white, f.black, f.kings, f.whiteToMove); updateMoveHistory(); updateUndoRedoButtons(); updateNavButtons(); say('Position collée'); return; }
+        const gs = parsePDN(t);
+        if (gs.length && gs[0].moves && gs[0].moves.length) { await watchGame({ moves: gs[0].moves, start: gs[0].start, playerColor: 'white' }); say('Partie collée'); return; }
+        say('Rien de reconnu dans le presse-papiers');
+    };
+    const imgBlob = () => new Promise(r => cv.toBlob(r, 'image/png'));
+    const items = () => [
+        ['📋 Copier la position', () => copy(curFen(), 'Position copiée')],
+        ['📋 Copier la partie (PDN)', () => copy(curPdn(), 'Partie copiée')],
+        ['📥 Coller position / partie', paste],
+        ['🖼 Copier l\'image du damier', async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await imgBlob() })]); say('Image copiée'); } catch (e) { say('Copie de l\'image impossible ici'); } }],
+        ['💾 Enregistrer l\'image (PNG)', async () => { const b = await imgBlob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'damier.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }],
+        '-',
+        ['🔄 Retourner le damier', () => click('btn-flip')],
+        ['🔢 Numéros des cases : ' + (boardUI.showNumbers ? 'masquer' : 'afficher'), () => { boardUI.showNumbers = !boardUI.showNumbers; try { boardUI._saveCustom(); } catch (e) {} boardUI.render(); }],
+        ['➡ Flèche / analyse : ' + ((document.getElementById('chk-show-analysis') || {}).checked ? 'masquer' : 'afficher'), () => click('chk-show-analysis')],
+        ['🧠 Réflexion (tous les coups)', () => click('btn-ext')],
+        '-',
+        ['⏮ Début de la partie', () => click('btn-start')],
+        ['⏪ Coup précédent', () => click('btn-undo')],
+        ['⏩ Coup suivant', () => click('btn-redo')],
+        ['⏭ Fin de la partie', () => click('btn-end')],
+        '-',
+        ['🆕 Nouvelle partie', () => click('btn-new-game')],
+        ['🧩 Composer une position (problème)', () => click('btn-edit')],
+        ['📚 Livre d\'ouvertures', () => click('btn-book')],
+        ['💾 Enregistrer la partie', () => click('btn-save-game')],
+        ['⛶ Plein écran', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }],
+    ];
+    const hide = () => { menu.style.display = 'none'; };
+    cv.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        menu.innerHTML = '';
+        for (const it of items()) {
+            if (it === '-') { const hr = document.createElement('div'); hr.className = 'bm-sep'; menu.appendChild(hr); continue; }
+            const d = document.createElement('div'); d.className = 'bm-item'; d.textContent = it[0];
+            d.addEventListener('click', (ev) => { ev.stopPropagation(); hide(); try { const r = it[1](); if (r && r.catch) r.catch(console.error); } catch (er) { console.error(er); } });
+            menu.appendChild(d);
+        }
+        menu.style.display = 'block';
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        menu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 4)) + 'px';
+        menu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - h - 4)) + 'px';
+    });
+    document.addEventListener('click', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    window.addEventListener('blur', hide); window.addEventListener('resize', hide);
+}
