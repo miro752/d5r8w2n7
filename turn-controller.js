@@ -193,7 +193,7 @@ export class TurnController extends EventTarget {
         const searchStart = Date.now();
         // Livre personnel : coup joué tout de suite, sans calcul
         let result = null;
-        try { if (this.preSearchHook) result = this.preSearchHook(board); } catch (e) { console.warn('preSearchHook:', e); }
+        try { if (this.preSearchHook) result = await this.preSearchHook(board); } catch (e) { console.warn('preSearchHook:', e); }
         if (!result) result = await this.searchManager.startSearch(board);
 
         if (!result || result.error) {

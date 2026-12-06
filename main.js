@@ -1732,11 +1732,35 @@ function setupBook() {
     const chk = $('chk-use-mybook');
     try { if (chk) chk.checked = localStorage.getItem('sambrk.usemybook') !== '0'; } catch (e) {}
     if (chk) chk.addEventListener('change', () => { try { localStorage.setItem('sambrk.usemybook', chk.checked ? '1' : '0'); } catch (e) {} });
-    turnController.preSearchHook = (board) => {
+    // vérification des coups du livre : un coup du livre nettement moins bon que le meilleur coup du moteur est ignoré
+    const vchk = $('chk-verify-book'), vthr = $('sel-verify-thr');
+    try { if (vchk) vchk.checked = localStorage.getItem('sambrk.verifybook') !== '0'; if (vthr) vthr.value = localStorage.getItem('sambrk.verifythr') || '50'; } catch (e) {}
+    if (vchk) vchk.addEventListener('change', () => { try { localStorage.setItem('sambrk.verifybook', vchk.checked ? '1' : '0'); } catch (e) {} });
+    if (vthr) vthr.addEventListener('change', () => { try { localStorage.setItem('sambrk.verifythr', vthr.value); } catch (e) {} });
+    turnController.preSearchHook = async (board) => {
         if (chk && !chk.checked) return null;
         const cands = goodCandidates(board);
         if (!cands.length) return null;
-        return { bestMove: pickWeighted(cands), book: true, score: 0, depth: 0 };
+        const pick = pickWeighted(cands);
+        const res = { bestMove: pick, book: true, score: 0, depth: 0 };
+        if (!(vchk && vchk.checked)) return res;
+        try {
+            const sym = ((rateLoad()[bookKey(board)] || {})[pick.notation] || {}).s;
+            if (sym === '!!' || sym === '!') return res;                 // coup que vous avez voulu : pas de vérification
+            const thr = parseInt(vthr && vthr.value) || 50, secs = 1;
+            const top = await engine.search(board, secs, secs, () => {}, true);
+            if (!top || top.error || top.score === undefined) return res;
+            if (top.bestMove && top.bestMove.notation === pick.notation) return res;
+            const child = await engine.makeMove(board, pick);
+            const reply = await engine.getLegalMoves(child);
+            let sc;
+            if (!reply.length) sc = 30000;
+            else { const r2 = await engine.search(child, secs, secs, () => {}, true); if (!r2 || r2.error || r2.score === undefined) return res; sc = -r2.score; }
+            if (sc >= top.score - thr) return res;
+            console.log('Livre : coup ' + pick.notation + ' ignoré (' + sc + ' contre ' + top.score + ')');
+            const st = document.getElementById('status'); if (st) { const o = st.textContent; st.textContent = 'Coup du livre ' + pick.notation + ' jugé mauvais : le moteur joue autrement'; setTimeout(() => { if (st.textContent.startsWith('Coup du livre')) st.textContent = o; }, 2500); }
+            return null;
+        } catch (e) { console.warn('vérification du livre :', e); return res; }
     };
     turnController.errorMemoryHook = (board, best) => {
         if (!(chk && !chk.checked)) {
@@ -3508,10 +3532,10 @@ window.engine = getEngine;
 // --- Auteur (nom + drapeau) ---
 (function () {
     const el = document.getElementById('author-name'); if (!el) return;
-    try { const v = localStorage.getItem('deepbrk.auteur'); if (v) el.textContent = v; } catch (e) {}
+    try { const v = localStorage.getItem('deepbrk.auteur2'); if (v) el.textContent = v; } catch (e) {}
     document.getElementById('app-author').addEventListener('click', () => {
         const v = prompt('Votre nom (affiché devant Deep_Brk) :', el.textContent);
-        if (v && v.trim()) { el.textContent = v.trim(); try { localStorage.setItem('deepbrk.auteur', v.trim()); } catch (e) {} }
+        if (v && v.trim()) { el.textContent = v.trim(); try { localStorage.setItem('deepbrk.auteur2', v.trim()); } catch (e) {} }
     });
 })();
 
