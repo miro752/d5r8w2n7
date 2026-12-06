@@ -319,7 +319,7 @@ function wireTurnControllerEvents() {
     // Engine move: animate + sound + commit, then signal done
     turnController.addEventListener('engineMove', async (e) => {
         const { move, resolve } = e.detail;
-        try { await animateAndMakeMove(move, true); }  // always animate engine moves
+        try { await animateAndMakeMove(move, true, true); }  // always animate engine moves
         catch (err) { console.error('animation du coup du moteur :', err); try { await gameState.makeMove(move); } catch (e2) { } }
         finally { resolve(); }
     });
@@ -396,7 +396,23 @@ function applyHighlights(highlights) {
 /**
  * Animate multi-jump moves step-by-step, then commit the move.
  */
-async function animateAndMakeMove(move, animate) {
+// Un seul coup à la fois : évite que la prise obligatoire automatique et un clic jouent le même coup en même temps (blocage du damier)
+let moveInFlight = null;
+async function animateAndMakeMove(move, animate, isEngine) {
+    if (moveInFlight) {
+        if (!isEngine) return;                       // doublon (clic + prise automatique) : ignoré
+        try { await moveInFlight; } catch (e) { }    // coup du moteur : attend la fin du coup en cours
+    }
+    const run = animateAndMakeMoveRaw(move, animate);
+    moveInFlight = run;
+    try { await run; }
+    finally {
+        if (moveInFlight === run) moveInFlight = null;
+        try { boardUI.setPartialPath([]); } catch (e) { }
+    }
+}
+async function animateAndMakeMoveRaw(move, animate) {
+    const b0 = gameState.board;
     const isCapture = !!(move.notation && String(move.notation).includes('x'));
     const kingsBefore = bitCount(gameState.board.kings);
     if (animate && move.path && move.path.length > 2) {
@@ -410,6 +426,7 @@ async function animateAndMakeMove(move, animate) {
     } else {
         if (isCapture) playCaptureSound(); else playMoveSound();
     }
+    if (gameState.board !== b0) return;          // la position a changé pendant l'animation (retour, nouvelle partie…)
     await gameState.makeMove(move);
     try { if (bitCount(gameState.board.kings) > kingsBefore) setTimeout(playKingSound, 140); } catch (e) {}
 }
@@ -1852,7 +1869,7 @@ function setupAutoCapture() {
         forcedTimer = setTimeout(async () => {
             if (!chk || !chk.checked) return;
             if (gameState.board !== board || gameState.gameOver || editMode) return;
-            if (extActive || learnActive || autoPlaying) return;
+            if (extActive || learnActive || autoPlaying || moveInFlight || turnController._engineMovePending) return;
             if (searchManager.state === 'thinking' || !turnController.isHumanTurn()) return;
             const moves = gameState.legalMoves;
             if (moves.length !== 1 || !String(moves[0].notation).includes('x')) return;

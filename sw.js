@@ -1,5 +1,5 @@
 // Deep_Brk hors ligne : service worker (met tout en cache a la premiere ouverture, puis fonctionne sans internet)
-const VERSION = 'deepbrk-hl-v13';
+const VERSION = 'deepbrk-hl-v14';
 // fichiers indispensables : si l'un manque, l'installation echoue et l'ancienne version reste en service
 const MUST = ['./', 'index.html', 'style.css', 'main.js', 'board-ui.js', 'engine-api.js', 'game-state.js'];
 const CORE = ['clock.js', 'fastgame.js', 'game-storage.js', 'i18n.js', 'move-input.js', 'search-manager.js', 'sound.js', 'tablebase-loader.js', 'turn-controller.js',
