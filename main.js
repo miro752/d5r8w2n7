@@ -320,7 +320,7 @@ function wireTurnControllerEvents() {
     turnController.addEventListener('engineMove', async (e) => {
         const { move, resolve } = e.detail;
         try { await animateAndMakeMove(move, true, true); }  // always animate engine moves
-        catch (err) { console.error('animation du coup du moteur :', err); try { await gameState.makeMove(move); } catch (e2) { } }
+        catch (err) { console.error('animation du coup du moteur :', err); try { await gameState.makeMove(move); } catch (e2) { try { const lm = await engine.getLegalMoves(gameState.board); if (lm.length) await gameState.makeMove(lm[0]); } catch (e3) { } } }
         finally { resolve(); }
     });
 }
@@ -1566,8 +1566,28 @@ function setupSelfLearning() {
 
 // --- Livre d'ouvertures personnel (arbre) ---
 const BOOK_KEY = 'sambrk.book';
-function bookLoad() { try { return JSON.parse(localStorage.getItem(BOOK_KEY)) || {}; } catch (e) { return {}; } }
-function bookSave(b) { try { localStorage.setItem(BOOK_KEY, JSON.stringify(b)); } catch (e) { console.warn(e); } }
+// Le livre est gardé en mémoire et enregistré dans IndexedDB (très grand espace) ; localStorage (limité à ~5 Mo) n'est plus qu'une copie facultative.
+let _bookMem = null, _bookDirty = false;
+function _bkIdb() { return new Promise((res, rej) => { const r = indexedDB.open('deepbrk-livre', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function _bkGet() { const db = await _bkIdb(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get('book'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function _bkPut(v) { const db = await _bkIdb(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, 'book'); t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
+function bookLoad() { if (_bookMem) return _bookMem; try { _bookMem = JSON.parse(localStorage.getItem(BOOK_KEY)) || {}; } catch (e) { _bookMem = {}; } return _bookMem; }
+function bookSave(b) {
+    _bookMem = b; _bookDirty = true;
+    try { localStorage.setItem(BOOK_KEY, JSON.stringify(b)); } catch (e) { /* copie trop grosse pour localStorage : IndexedDB fait foi */ }
+    _bkPut(b).then(() => { try { localStorage.setItem('sambrk.bookidb', '1'); } catch (e) {} })
+        .catch(e => { console.warn('livre non enregistré :', e); try { setLearnStatus("ATTENTION : le livre n'a pas pu être enregistré (espace du navigateur plein ?). Exportez-le."); } catch (e2) {} });
+}
+(async function _bookInit() {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    try {
+        const v = await _bkGet(); let useIdb = false;
+        try { useIdb = localStorage.getItem('sambrk.bookidb') === '1'; } catch (e) {}
+        if (v && typeof v === 'object' && (useIdb || !localStorage.getItem(BOOK_KEY))) { if (!_bookDirty) _bookMem = v; }
+        else { const cur = bookLoad(); if (Object.keys(cur).length) await _bkPut(cur).then(() => { try { localStorage.setItem('sambrk.bookidb', '1'); } catch (e) {} }); }
+        try { refreshBook(); } catch (e) {}
+    } catch (e) { console.warn('livre IndexedDB :', e); }
+})();
 // --- Notes de coups (comme le livre de Profound) : symbole !! ! !? ?! ? ?? et poids 1 a 10 par position ---
 const RATE_KEY = 'sambrk.ratings';
 const RATE_GOOD = { '!!': 3, '!': 2, '!?': 1 };            // coups a jouer : poids x facteur
@@ -1658,7 +1678,7 @@ function setupBook() {
             setLearnStatus(`${n} coup(s) des ${sd === 'w' ? 'Blancs' : 'Noirs'} retiré(s). Le livre contient ${bookCount()} position(s).`);
         });
     }
-    if ($('book-clear')) $('book-clear').addEventListener('click', () => { if (confirm(`Vider le livre (${bookCount()} position(s)) ?`)) { localStorage.removeItem(BOOK_KEY); refreshBook(); setLearnStatus('Livre vidé.'); } });
+    if ($('book-clear')) $('book-clear').addEventListener('click', () => { if (confirm(`Vider le livre (${bookCount()} position(s)) ?`)) { _bookMem = {}; _bookDirty = true; try { localStorage.removeItem(BOOK_KEY); } catch (e) {} _bkPut({}).catch(() => {}); refreshBook(); setLearnStatus('Livre vidé.'); } });
     if ($('book-export')) $('book-export').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify({ sambrk: 'livre', version: 1, date: new Date().toISOString(), book: bookLoad() })], { type: 'application/json' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'livre-sambrk-' + new Date().toISOString().slice(0, 10) + '.json';
